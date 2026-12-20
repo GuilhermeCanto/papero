@@ -439,11 +439,15 @@ export function getForecastedEndOfMonthBalanceCentsByAccount(
   defaultAccountId: string,
   monthDate: Date,
 ) {
-  const openMonthMovementCents = getMonthTransactions(transactions, monthDate)
-    .filter((transaction) => !transaction.paid)
+  const selectedMonthEnd = endOfMonth(monthDate);
+  const projectedMovementCents = getUniqueTransactionsById(transactions)
+    .filter((transaction) => {
+      const transactionDate = parseFinanceDate(transaction.date);
+      return transactionDate !== null && transactionDate <= selectedMonthEnd;
+    })
     .reduce((total, transaction) => total + getAccountMovementCents(transaction, account.id, defaultAccountId), 0);
 
-  return getCurrentBalanceCentsByAccount(account, transactions, defaultAccountId) + openMonthMovementCents;
+  return account.openingBalanceCents + projectedMovementCents;
 }
 
 export function getProjectedBalanceCentsByAccount(
