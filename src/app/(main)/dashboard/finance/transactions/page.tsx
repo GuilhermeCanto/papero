@@ -23,6 +23,7 @@ import { getDefaultFinanceAccount, getFinanceAccountsWithFallback } from "../_co
 import {
   getAccountBalanceSummaries,
   getDashboardFinanceMetrics,
+  getForecastedEndOfMonthBalanceCentsByAccount,
   getMonthlyResultCents,
 } from "../_components/finance-calculations";
 import { FinanceTransactionsTable } from "../_components/finance-transactions-table";
@@ -317,6 +318,23 @@ export default function TransactionsPage() {
         .reduce((total, summary) => total + summary.currentBalanceCents, 0),
     [accountSummaries, selectedAccountIdSet],
   );
+  const selectedProjectedEndOfMonthBalanceCents = React.useMemo(
+    () =>
+      accountSummaries
+        .filter((summary) => selectedAccountIdSet.has(summary.account.id))
+        .reduce(
+          (total, summary) =>
+            total +
+            getForecastedEndOfMonthBalanceCentsByAccount(
+              summary.account,
+              transactions,
+              defaultAccount.id,
+              selectedMonth,
+            ),
+          0,
+        ),
+    [accountSummaries, defaultAccount.id, selectedAccountIdSet, selectedMonth, transactions],
+  );
   const accountSelectionLabel = React.useMemo(() => {
     if (activeAccounts.length === 0) return t("kpi.account");
     if (selectedAccountIds.length === activeAccounts.length) return t("kpi.allAccounts");
@@ -370,7 +388,7 @@ export default function TransactionsPage() {
         incomeProjectedCents={metrics.currentMonthIncomeCents}
         monthLabel={monthLabel}
         onToggleAccount={handleToggleAccount}
-        projectedEndOfMonthBalanceCents={selectedCurrentBalanceCents + metrics.currentMonthResultCents}
+        projectedEndOfMonthBalanceCents={selectedProjectedEndOfMonthBalanceCents}
         projectedResultVariation={projectedResultVariation}
         projectedResultCents={metrics.currentMonthResultCents}
         selectedAccountIds={selectedAccountIds}
